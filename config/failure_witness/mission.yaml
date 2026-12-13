@@ -1,0 +1,11 @@
+{
+  "mission_id": "mission_001",
+  "stages": ["START", "TRANSIT", "OBSTACLE_NEGOTIATION", "DOCKING"],
+  "evaluation_stage": "OBSTACLE_NEGOTIATION",
+  "context_id": "ctx_boundary",
+  "safe_distance": 0.5,
+  "critical_distance": 0.5,
+  "unsafe_speed_threshold": 0.1,
+  "normal_distance": 0.8,
+  "cycles": 3
+}

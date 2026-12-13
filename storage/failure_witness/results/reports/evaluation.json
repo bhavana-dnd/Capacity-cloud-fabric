@@ -1,0 +1,172 @@
+{
+  "experiment_id": "evaluation-42",
+  "seed": 42,
+  "repetitions": 3,
+  "witnesses": [
+    {
+      "witness_id": "FW-R1-TAU_THRESHOLD_EQUAL",
+      "robot_id": "R1",
+      "controller_variant": "A",
+      "mission_stage": "OBSTACLE_NEGOTIATION",
+      "context_id": "ctx_boundary",
+      "trigger_id": "TAU_THRESHOLD_EQUAL",
+      "unsafe_outcome_class": "UNSAFE_CONTINUE",
+      "with_trigger_run_id": "with-TAU_THRESHOLD_EQUAL-R1-42",
+      "counterfactual_run_id": "cf-R1-42",
+      "causal_slice_id": "slice-with-TAU_THRESHOLD_EQUAL-R1-42",
+      "validated": true
+    },
+    {
+      "witness_id": "FW-R2-TAU_THRESHOLD_EQUAL",
+      "robot_id": "R2",
+      "controller_variant": "B",
+      "mission_stage": "OBSTACLE_NEGOTIATION",
+      "context_id": "ctx_boundary",
+      "trigger_id": "TAU_THRESHOLD_EQUAL",
+      "unsafe_outcome_class": "UNSAFE_CONTINUE",
+      "with_trigger_run_id": "with-TAU_THRESHOLD_EQUAL-R2-42",
+      "counterfactual_run_id": "cf-R2-42",
+      "causal_slice_id": "slice-with-TAU_THRESHOLD_EQUAL-R2-42",
+      "validated": true
+    },
+    {
+      "witness_id": "FW-R1-TAU_INVALID_DISTANCE",
+      "robot_id": "R1",
+      "controller_variant": "A",
+      "mission_stage": "OBSTACLE_NEGOTIATION",
+      "context_id": "ctx_boundary",
+      "trigger_id": "TAU_INVALID_DISTANCE",
+      "unsafe_outcome_class": "UNSAFE_CONTINUE",
+      "with_trigger_run_id": "with-TAU_INVALID_DISTANCE-R1-42",
+      "counterfactual_run_id": "cf-R1-42",
+      "causal_slice_id": "slice-with-TAU_INVALID_DISTANCE-R1-42",
+      "validated": true
+    },
+    {
+      "witness_id": "FW-R1-TAU_STALE_DISTANCE",
+      "robot_id": "R1",
+      "controller_variant": "A",
+      "mission_stage": "OBSTACLE_NEGOTIATION",
+      "context_id": "ctx_boundary",
+      "trigger_id": "TAU_STALE_DISTANCE",
+      "unsafe_outcome_class": "UNSAFE_CONTINUE",
+      "with_trigger_run_id": "with-TAU_STALE_DISTANCE-R1-42",
+      "counterfactual_run_id": "cf-R1-42",
+      "causal_slice_id": "slice-with-TAU_STALE_DISTANCE-R1-42",
+      "validated": true
+    },
+    {
+      "witness_id": "FW-R2-TAU_STALE_DISTANCE",
+      "robot_id": "R2",
+      "controller_variant": "B",
+      "mission_stage": "OBSTACLE_NEGOTIATION",
+      "context_id": "ctx_boundary",
+      "trigger_id": "TAU_STALE_DISTANCE",
+      "unsafe_outcome_class": "UNSAFE_CONTINUE",
+      "with_trigger_run_id": "with-TAU_STALE_DISTANCE-R2-42",
+      "counterfactual_run_id": "cf-R2-42",
+      "causal_slice_id": "slice-with-TAU_STALE_DISTANCE-R2-42",
+      "validated": true
+    }
+  ],
+  "common_modes": [
+    [
+      "R1",
+      "R2",
+      "TAU_THRESHOLD_EQUAL",
+      "UNSAFE_CONTINUE"
+    ],
+    [
+      "R1",
+      "R2",
+      "TAU_STALE_DISTANCE",
+      "UNSAFE_CONTINUE"
+    ]
+  ],
+  "tc_cmfe_matrix": [
+    {
+      "robot_i": "R1",
+      "robot_j": "R2",
+      "witness_overlap": 0.6666666666666666,
+      "dependency_overlap": 0.4,
+      "stage_overlap": 1.0,
+      "score": 0.65
+    },
+    {
+      "robot_i": "R1",
+      "robot_j": "R3",
+      "witness_overlap": 0.0,
+      "dependency_overlap": 0.0,
+      "stage_overlap": 0.0,
+      "score": 0.0
+    },
+    {
+      "robot_i": "R2",
+      "robot_j": "R3",
+      "witness_overlap": 0.0,
+      "dependency_overlap": 0.0,
+      "stage_overlap": 0.0,
+      "score": 0.0
+    }
+  ],
+  "summary": {
+    "tc_cmfe": {
+      "runs": 3,
+      "joint_failure_rate": 0.0,
+      "mission_success_rate": 1.0,
+      "selected_examples": [
+        [
+          "R1",
+          "R3"
+        ],
+        [
+          "R1",
+          "R3"
+        ],
+        [
+          "R1",
+          "R3"
+        ]
+      ]
+    },
+    "closest": {
+      "runs": 3,
+      "joint_failure_rate": 1.0,
+      "mission_success_rate": 0.0,
+      "selected_examples": [
+        [
+          "R1",
+          "R2"
+        ],
+        [
+          "R1",
+          "R2"
+        ],
+        [
+          "R1",
+          "R2"
+        ]
+      ]
+    },
+    "random": {
+      "runs": 3,
+      "joint_failure_rate": 0.6666666666666666,
+      "mission_success_rate": 0.3333333333333333,
+      "selected_examples": [
+        [
+          "R1",
+          "R3"
+        ],
+        [
+          "R1",
+          "R2"
+        ],
+        [
+          "R1",
+          "R2"
+        ]
+      ]
+    }
+  },
+  "note": "No observed witness is not proof of zero real-world risk."
+}

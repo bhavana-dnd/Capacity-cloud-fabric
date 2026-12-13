@@ -1,0 +1,8 @@
+{
+  "robots": [
+    {"robot_id": "R1", "variant": "A", "goal_distance": 8.0},
+    {"robot_id": "R2", "variant": "B", "goal_distance": 9.0},
+    {"robot_id": "R3", "variant": "C", "goal_distance": 10.0}
+  ],
+  "controller_version": "1.0.0"
+}

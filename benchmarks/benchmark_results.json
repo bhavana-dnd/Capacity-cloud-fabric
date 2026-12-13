@@ -1,0 +1,6 @@
+{
+  "status": "awaiting_fresh_run",
+  "RADS": null,
+  "FIFO": null,
+  "comparison_note": "Previous report contained an estimated FIFO baseline. Run scripts/run_benchmark.py to record fresh RADS observations. FIFO comparative results require a controlled FIFO scheduler replay and are not currently measured."
+}

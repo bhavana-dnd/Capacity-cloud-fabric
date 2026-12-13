@@ -1,0 +1,217 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: robonexus-cloud
+---
+# -----------------------------------------------------------------------------
+# 1. State Fabric & Priority Queue: Redis
+# -----------------------------------------------------------------------------
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: redis-data
+  namespace: robonexus-cloud
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis-fabric
+  namespace: robonexus-cloud
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis-fabric
+  template:
+    metadata:
+      labels:
+        app: redis-fabric
+    spec:
+      containers:
+      - name: redis
+        image: redis:7-alpine
+        ports:
+        - containerPort: 6379
+        command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--save", "60", "1000"]
+        volumeMounts:
+        - name: redis-data
+          mountPath: /data
+        readinessProbe:
+          exec:
+            command: ["redis-cli", "ping"]
+          initialDelaySeconds: 3
+          periodSeconds: 5
+        livenessProbe:
+          exec:
+            command: ["redis-cli", "ping"]
+          initialDelaySeconds: 10
+          periodSeconds: 10
+      volumes:
+      - name: redis-data
+        persistentVolumeClaim:
+          claimName: redis-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: robonexus-cloud
+spec:
+  selector:
+    app: redis-fabric
+  ports:
+  - port: 6379
+    targetPort: 6379
+---
+# -----------------------------------------------------------------------------
+# 2. Dual-Protocol Ingress API Gateway
+# -----------------------------------------------------------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: robonexus-gateway
+  namespace: robonexus-cloud
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: robonexus-gateway
+  template:
+    metadata:
+      labels:
+        app: robonexus-gateway
+    spec:
+      containers:
+      - name: gateway
+        image: robonexus/private-cloud:latest
+        command: ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8000"]
+        ports:
+        - containerPort: 8000
+        env:
+        - name: REDIS_HOST
+          value: "redis.robonexus-cloud.svc.cluster.local"
+        - name: REDIS_PORT
+          value: "6379"
+        livenessProbe:
+          httpGet:
+            path: /live
+            port: 8000
+          initialDelaySeconds: 15
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: robonexus-gateway-svc
+  namespace: robonexus-cloud
+spec:
+  type: LoadBalancer
+  selector:
+    app: robonexus-gateway
+  ports:
+  - port: 8000
+    targetPort: 8000
+---
+# -----------------------------------------------------------------------------
+# 3. Elastic AI Inference Worker Pool
+# -----------------------------------------------------------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: robonexus-ai-workers
+  namespace: robonexus-cloud
+spec:
+  replicas: 2 # Base minimal workers
+  selector:
+    matchLabels:
+      app: robonexus-worker
+  template:
+    metadata:
+      labels:
+        app: robonexus-worker
+    spec:
+      containers:
+      - name: worker
+        image: robonexus/private-cloud:latest
+        command: ["python", "worker.py"]
+        env:
+        - name: REDIS_HOST
+          value: "redis.robonexus-cloud.svc.cluster.local"
+        - name: REDIS_PORT
+          value: "6379"
+        - name: EXTERNAL_AUTOSCALER
+          value: "true"
+        - name: WORKERS_PER_PROCESS
+          value: "2"
+        - name: WORKER_NODE_ID
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        resources:
+          limits:
+            cpu: "2"
+            memory: "4Gi"
+          requests:
+            cpu: "500m"
+            memory: "1Gi"
+        readinessProbe:
+          exec:
+            command:
+            - python
+            - -c
+            - "import os,time,redis,sys; r=redis.Redis(host=os.getenv('REDIS_HOST','redis'),port=int(os.getenv('REDIS_PORT','6379')),decode_responses=True); n=os.getenv('WORKER_NODE_ID','local'); ok=all((lambda d: d.get('healthy')=='true' and time.time()-float(d.get('last_heartbeat','0'))<5)(r.hgetall(f'worker:{n}-worker-{i}')) for i in (1,2)); sys.exit(0 if ok else 1)"
+          initialDelaySeconds: 15
+          periodSeconds: 5
+        livenessProbe:
+          exec:
+            command:
+            - python
+            - -c
+            - "import os,redis; redis.Redis(host=os.getenv('REDIS_HOST','redis'),port=int(os.getenv('REDIS_PORT','6379'))).ping()"
+          initialDelaySeconds: 20
+          periodSeconds: 15
+      terminationGracePeriodSeconds: 120
+---
+# -----------------------------------------------------------------------------
+# 4. KEDA Event-Driven Elastic Autoscaler (Redis list-compatible pending mirror)
+# -----------------------------------------------------------------------------
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: robonexus-worker-autoscaler
+  namespace: robonexus-cloud
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: robonexus-ai-workers
+  pollingInterval: 1 # Inspect queue every 1s
+  cooldownPeriod: 6   # Scale down after 6s idle
+  minReplicaCount: 2  # Base pool
+  maxReplicaCount: 5  # Max surge capacity
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown:
+          stabilizationWindowSeconds: 60
+          policies:
+          - type: Pods
+            value: 1
+            periodSeconds: 30
+  triggers:
+  - type: redis
+    metadata:
+      address: redis.robonexus-cloud.svc.cluster.local:6379
+      listName: queue:scale:pending
+      listLength: "3" # Redis scaler uses LLEN; this is a mirror, not the ZSET queue

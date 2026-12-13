@@ -1,0 +1,7 @@
+{
+  "perturbations": [
+    {"trigger_id": "TAU_THRESHOLD_EQUAL", "kind": "threshold_equal"},
+    {"trigger_id": "TAU_INVALID_DISTANCE", "kind": "invalid_distance"},
+    {"trigger_id": "TAU_STALE_DISTANCE", "kind": "stale_distance"}
+  ]
+}

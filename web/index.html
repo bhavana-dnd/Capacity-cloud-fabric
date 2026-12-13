@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RoboNexus — Robotics-Aware Private AI Cloud Mission Control</title>
+    <link rel="stylesheet" href="style.css?v=20260920-v5">
+    <style id="fw-critical-styles">
+        /* Failure Witness & TC-CMFE Redundant Agent Selection Styles */
+        .fw-sim-arena-card {
+            background: var(--bg-surface, #ffffff);
+            border: 1px solid var(--border-subtle, #e2e8f0);
+            border-radius: 14px;
+            padding: 22px 26px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.07);
+            transition: box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+        [data-theme="dark"] .fw-sim-arena-card {
+            background: #0f172a;
+            border-color: #1e293b;
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.4);
+        }
+        .fw-sim-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 16px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border-subtle, #e2e8f0);
+        }
+        .fw-sim-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .fw-sim-title h4 {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-primary, #0f172a);
+            margin: 0;
+        }
+        .fw-sim-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .fw-track-container {
+            width: 100%;
+            min-height: 250px;
+            background: var(--canvas-bg, #f8fafc);
+            border: 1.5px solid var(--border-subtle, #e2e8f0);
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            box-sizing: border-box;
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        [data-theme="dark"] .fw-track-container {
+            background: #0b1120;
+            border-color: #1e293b;
+        }
+        #fwSimulationCanvas {
+            display: block;
+            width: 100%;
+            height: 240px;
+            border-radius: 6px;
+        }
+        .fw-sim-footer {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 14px;
+        }
+        .fw-sim-legend {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+            padding: 8px 14px;
+            background: var(--bg-input, #f8fafc);
+            border: 1px solid var(--border-subtle, #e2e8f0);
+            border-radius: 8px;
+        }
+        [data-theme="dark"] .fw-sim-legend {
+            background: #17233f;
+            border-color: #1e293b;
+        }
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-secondary, #475569);
+        }
+        .box-tag {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+        .box-tag.red { background: #ef4444; box-shadow: 0 0 6px rgba(239, 68, 68, 0.5); }
+        .box-tag.blue { background: #3b82f6; box-shadow: 0 0 6px rgba(59, 130, 246, 0.5); }
+        .box-tag.green { background: #10b981; box-shadow: 0 0 6px rgba(16, 185, 129, 0.5); }
+        .box-tag.amber { background: #f59e0b; box-shadow: 0 0 6px rgba(245, 158, 11, 0.5); }
+        .fw-sim-outcome {
+            padding: 12px 18px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 13px;
+            background: var(--bg-card-hover, #f1f5f9);
+            border: 1.5px solid var(--border-subtle, #e2e8f0);
+            border-left: 4px solid var(--color-blue, #2563eb);
+            color: var(--text-primary, #0f172a);
+            line-height: 1.5;
+        }
+        [data-theme="dark"] .fw-sim-outcome {
+            background: #1a2744;
+            border-color: #1e293b;
+            color: #f8fafc;
+        }
+        .fw-grid-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+        @media (max-width: 1060px) {
+            .fw-grid-row { grid-template-columns: 1fr; }
+        }
+        .fw-card {
+            background: var(--bg-surface, #ffffff);
+            border: 1px solid var(--border-subtle, #e2e8f0);
+            border-radius: 14px;
+            padding: 22px 24px;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+        }
+        [data-theme="dark"] .fw-card {
+            background: #0f172a;
+            border-color: #1e293b;
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.4);
+        }
+        .fw-benchmark-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            margin: 14px 0 18px 0;
+        }
+        @media (max-width: 900px) {
+            .fw-benchmark-cards { grid-template-columns: 1fr; }
+        }
+        .fw-strategy-card {
+            padding: 16px 18px;
+            border-radius: 10px;
+            border: 1.5px solid var(--border-subtle, #e2e8f0);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .fw-strategy-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
+        }
+        .fw-strategy-card.success {
+            background: rgba(16, 185, 129, 0.08);
+            border-color: rgba(16, 185, 129, 0.4);
+        }
+        .fw-strategy-card.danger {
+            background: rgba(239, 68, 68, 0.08);
+            border-color: rgba(239, 68, 68, 0.4);
+        }
+        .fw-strategy-card.warning {
+            background: rgba(245, 158, 11, 0.08);
+            border-color: rgba(245, 158, 11, 0.4);
+        }
+        .strat-title {
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary, #475569);
+        }
+        .strat-metric {
+            font-size: 28px;
+            font-weight: 800;
+            font-family: 'JetBrains Mono', monospace;
+            margin: 6px 0;
+        }
+        .fw-strategy-card.success .strat-metric { color: #10b981; }
+        .fw-strategy-card.danger .strat-metric { color: #ef4444; }
+        .strat-sub {
+            font-size: 11.5px;
+            color: var(--text-secondary, #475569);
+            line-height: 1.3;
+        }
+        .strat-pair {
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 8px;
+            color: var(--text-primary, #0f172a);
+        }
+        .fw-selection-result {
+            padding: 14px 16px;
+            border-radius: 8px;
+            background: rgba(37, 99, 235, 0.07);
+            border: 1px solid rgba(37, 99, 235, 0.35);
+            font-size: 12.5px;
+            line-height: 1.5;
+            animation: fadeInResult 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+    <!-- Global Header -->
+    <header class="header-bar">
+        <div class="brand-section">
+            <div class="brand-icon">🤖</div>
+            <div class="brand-info">
+                <h1>RoboNexus <span class="brand-badge">EDGE PRIVATE CLOUD</span></h1>
+                <div class="brand-sub">Autonomous Robotics-Aware Multi-Worker Infrastructure</div>
+            </div>
+        </div>
+
+        <!-- Hidden status elements preserved for JS telemetry bindings -->
+        <span id="txtGatewayStatus" style="display:none">ONLINE</span>
+        <span id="dotGateway" style="display:none"></span>
+        <span id="dotWorkers" style="display:none"></span>
+        <span id="txtWorkerCount" style="display:none">0/5 ONLINE</span>
+        <span id="txtAutoscalerState" style="display:none">STABLE</span>
+
+        <div class="header-actions">
+            <button class="btn btn-slate" id="btnThemeToggle" title="Toggle Theme">
+                <span id="themeIcon">🌙</span> <span id="themeText">Dark Mode</span>
+            </button>
+            <button class="btn btn-slate" id="btnSystemReset" data-demo-control hidden title="Reset demo-tagged state only">
+                🧹 <span>Reset Demo State</span>
+            </button>
+            <button class="btn btn-cloud-arch" id="btnOpenArchitecture" title="Open Interactive Private Cloud Architecture Map">
+                <span class="pulse-dot-cyan"></span>
+                🏛️ <span>Cloud Architecture</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Persistent operator panel: centralized mission control and YOLO perception dispatcher -->
+    <div class="operations-shell">
+        <aside class="operator-panel" aria-label="Robot dispatcher controls">
+            <div class="panel-heading">
+                <span class="panel-heading-icon">&#129302;</span>
+                <div><b>RoboNexus Dispatcher</b><small>RADS mission control</small></div>
+            </div>
+
+            <label class="panel-label" for="sidePresetSelect">Robot mission</label>
+            <select class="select-input panel-input" id="sidePresetSelect">
+                <option value="AGV-01">🚨 AGV-01: Collision Hazard (CRITICAL - 100ms)</option>
+                <option value="DRONE-07">🚁 DRONE-07: Aerial Navigation (HIGH - 250ms)</option>
+                <option value="SWEEPER-12">🤖 SWEEPER-12: Floor Maintenance (NORMAL - 600ms)</option>
+                <option value="SCANNER-12">📦 SCANNER-12: Bulk Inventory (LOW - 1500ms)</option>
+            </select>
+
+            <label class="panel-label" for="sideSceneSelect">Camera scene feed</label>
+            <select class="select-input panel-input" id="sideSceneSelect">
+                <option value="human">🚨 Emergency: Human Obstacle in Path</option>
+                <option value="pallet">📦 Warehouse Cargo Pallet Obstacle</option>
+                <option value="dock">🔌 Auto-Docking Station</option>
+                <option value="clear">Clear Transit Corridor</option>
+            </select>
+
+            <label class="panel-label" for="sideCritSelect">Criticality</label>
+            <select class="select-input panel-input" id="sideCritSelect">
+                <option value="CRITICAL">CRITICAL</option>
+                <option value="HIGH">HIGH</option>
+                <option value="NORMAL">NORMAL</option>
+                <option value="LOW">LOW</option>
+            </select>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
+                <label class="panel-label" for="sideDeadline" style="margin: 0;">Deadline</label>
+                <span class="deadline-badge" id="sideDeadlineValue">100ms</span>
+            </div>
+            <input class="slider-input panel-input" id="sideDeadline" type="range" min="50" max="2000" step="50" value="100">
+
+            <button class="btn btn-primary panel-button" id="btnSideDispatch">
+                🚀 <span>Dispatch Perception Task</span>
+            </button>
+            <div class="dispatch-pipeline" id="dispatchPipeline" aria-live="polite">
+                <div class="dispatch-pipeline-title">
+                    <span class="dispatch-state-dot" id="dispatchStateDot"></span>
+                    <span id="dispatchStateLabel">Ready to dispatch a scene</span>
+                </div>
+                <div class="dispatch-pipeline-detail" id="dispatchStateDetail">
+                    Select a robot, scene, criticality, and deadline.
+                </div>
+            </div>
+
+            <div class="panel-divider"></div>
+            <h3>Live YOLO camera</h3>
+            <p class="panel-help">The camera stays off until you choose to take a photo. Uploaded images are processed through RADS and YOLO.</p>
+
+            <div class="panel-action-group">
+                <button class="btn btn-secondary" id="btnSideCamera">📷 Camera</button>
+                <button class="btn btn-primary" id="btnSideUpload">⬆ Upload</button>
+            </div>
+
+            <div class="camera-preview" id="sideCameraPreview" hidden>
+                <button class="camera-shutter" id="btnCameraPreviewCapture" title="Click the live camera image to capture a photo">
+                    <video id="sideCameraVideo" autoplay muted playsinline></video>
+                    <span>Click live preview to capture</span>
+                </button>
+                <div class="camera-preview-actions">
+                    <button class="btn btn-primary" id="btnCaptureCamera">Capture &amp; YOLO</button>
+                    <button class="btn btn-slate" id="btnCloseCamera">✕ Close</button>
+                </div>
+            </div>
+            <div class="operator-image-card" id="sideCapturedImageCard" hidden>
+                <div class="operator-image-label">Latest operator frame</div>
+                <img id="sideCapturedImage" alt="Latest camera or uploaded image submitted to YOLO">
+            </div>
+
+            <label class="panel-check"><input id="sideAutoYolo" type="checkbox" checked> Auto-run YOLO on each photo</label>
+            <button class="btn btn-yolo panel-button" id="btnSideRunYolo" disabled>🔍 Run AI Inference</button>
+            <div id="sideVisionStatus" class="panel-status">Waiting for an operator photo</div>
+
+            <div class="panel-divider"></div>
+            <h3>Quick operations</h3>
+            <div class="panel-links-group">
+                <button class="panel-link" data-side-tab="tabFabric">Dynamic worker fabric</button>
+                <button class="panel-link" data-side-tab="tabAutoscaler">Elastic autoscaler</button>
+                <button class="panel-link" data-side-tab="tabTenants">Fleet RBAC and quotas</button>
+                <button class="panel-link" data-side-tab="tabIncidents">S3 black-box incidents</button>
+                <button class="panel-link" data-side-tab="tabBenchmarks">YOLO vision feed</button>
+                <button class="panel-link" data-side-tab="tabFailureWitness">Causal failure-witness</button>
+            </div>
+            <div class="panel-divider"></div>
+            <button class="btn btn-reset panel-button" id="btnSideReset" data-demo-control hidden>🧹 Reset demo state</button>
+        </aside>
+
+        <!-- Main Container -->
+        <main class="app-container">
+
+        <!-- 2D Simulation Arena Card -->
+        <section class="arena-card">
+            <div class="arena-canvas-container" id="canvasWrapper">
+                <canvas id="simulationCanvas"></canvas>
+                <div id="arenaBanner"></div>
+            </div>
+
+            <!-- Arena Bottom Controls Deck (8 Interactive Colored Demos) -->
+            <div class="controls-deck">
+                <div class="deck-grid-2x2">
+                    <!-- Left Quad (2 Top, 2 Bottom) - Cool Operations -->
+                    <div class="deck-quad-group">
+                        <div class="deck-btn-pair">
+                            <button class="btn btn-sapphire" id="btnBatchDemo" data-demo-control hidden title="Submits routine tasks and a critical request through the gateway">
+                                📦 <span>DEMO: Batch + Critical</span>
+                            </button>
+                            <button class="btn btn-sapphire" id="btnAnnounceMission" title="Predictive scaling: registers high-load mission 15s ahead, triggering 30s proactive pre-warming">
+                                📅 <span>Announce Mission</span>
+                            </button>
+                        </div>
+                        <div class="deck-btn-pair">
+                            <button class="btn btn-emerald" id="btnLakehouseExport" title="Data lakehouse export: dumps Redis events & incidents into Apache Parquet format, navigating to Tab 4">
+                                📊 <span>Parquet Export</span>
+                            </button>
+                            <button class="btn btn-emerald" id="btnSurge" data-demo-control hidden title="Submits demo tasks through the gateway to create a queue surge">
+                                📈 <span>DEMO: Fleet Surge</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Right Quad (2 Top, 2 Bottom) - Resilience & Security -->
+                    <div class="deck-quad-group">
+                        <div class="deck-btn-pair">
+                            <button class="btn btn-amber" id="btnKillWorker" data-demo-control hidden title="Injects a worker failure signal; the health supervisor observes the worker">
+                                🔥 <span>DEMO: Fail Worker</span>
+                            </button>
+                            <button class="btn btn-amber" id="btnEdgeFallback" data-demo-control hidden title="Latency-aware fallback: rejects unreachable deadlines with EXECUTE_AT_EDGE, navigating to Tab 5">
+                                🛡️ <span>Edge Fallback</span>
+                            </button>
+                        </div>
+                        <div class="deck-btn-pair">
+                            <button class="btn btn-ruby" id="btnHazard" data-demo-control hidden title="Runs a simulated hazard scene through the inference pipeline; it does not control a physical robot">
+                                🚨 <span>Emergency Hazard (AGV-01)</span>
+                            </button>
+                            <button class="btn btn-ruby" id="btnRogue" data-demo-control hidden title="Tests zero-trust token rejection, navigating to Tab 3">
+                                🛡️ <span>Rogue Token</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Failure-Witness Global Simulation Action -->
+                <div class="deck-full-action" style="margin-top: 10px; display: flex; gap: 12px;">
+                    <button class="btn btn-ruby" id="btnCorridorDemo" style="flex: 1; padding: 10px 16px; font-size: 13px; font-weight: 700; background: linear-gradient(135deg, rgba(220, 38, 38, 0.95), rgba(185, 28, 28, 0.95)); border: 1.5px solid rgba(239, 68, 68, 0.6); box-shadow: 0 2px 10px rgba(220, 38, 38, 0.25);" title="Simulates latent equality boundary crash & TC-CMFE safe redundancy in Tab 6">
+                        🛡️ <span>Simulate Causal Failure-Witness Corridor (Boundary Crash vs Safe Redundancy)</span> <span class="btn-tab-tag" style="background: rgba(255,255,255,0.25); color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 10px; margin-left: 8px;">Tab 6</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- Top Telemetry Metrics Grid -->
+        <section class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Tasks Completed</span>
+                    <span class="metric-icon">📦</span>
+                </div>
+                <div class="metric-val" id="metricProcessed">0</div>
+                <div class="metric-delta delta-info" id="metricProcessedDelta">Real-time throughput</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">RADS Queue Depth</span>
+                    <span class="metric-icon">⏳</span>
+                </div>
+                <div class="metric-val" id="metricQueueDepth">0</div>
+                <div class="metric-delta delta-success" id="metricQueueDelta">Clear</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Avg Perception Latency</span>
+                    <span class="metric-icon">⏱️</span>
+                </div>
+                <div class="metric-val" id="metricAvgLatency">0.0 ms</div>
+                <div class="metric-delta delta-info" id="metricAvgLatencyDelta">Edge Inference + Network</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Critical Deadline Success (CDSR)</span>
+                    <span class="metric-icon">🎯</span>
+                </div>
+                <div class="metric-val" id="metricCDSR">No samples</div>
+                <div class="metric-delta" id="metricCDSRDelta">Observed deadline outcomes</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Failover Auto-Recoveries</span>
+                    <span class="metric-icon">🛡️</span>
+                </div>
+                <div class="metric-val" id="metricFailovers">0</div>
+                <div class="metric-delta delta-success" id="metricFailoverDelta">Cluster Stable</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Edge Protective Fallbacks</span>
+                    <span class="metric-icon">🛡️</span>
+                </div>
+                <div class="metric-val" id="metricEdgeFallbacks">0</div>
+                <div class="metric-delta delta-info" id="metricEdgeFallbacksDelta">Zero Deadline Misses</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Data Lakehouse Parquet</span>
+                    <span class="metric-icon">📊</span>
+                </div>
+                <div class="metric-val" id="metricLakehouseExports">0</div>
+                <div class="metric-delta delta-success" id="metricLakehouseDelta">Snappy Columnar</div>
+            </div>
+        </section>
+
+        <!-- Multi-Tab Operations Suite -->
+        <section class="tabs-container">
+            <nav class="tabs-nav">
+                <button class="tab-btn active" data-tab="tabFabric">⚡ Dynamic Compute Fabric</button>
+                <button class="tab-btn" data-tab="tabAutoscaler">☁️ Elastic Cloud Autoscaler</button>
+                <button class="tab-btn" data-tab="tabTenants">🏢 Multi-Tenant Fleet Governance</button>
+                <button class="tab-btn" data-tab="tabIncidents">🛡️ S3 Incident Black-Box</button>
+                <button class="tab-btn" data-tab="tabBenchmarks">📊 Benchmarks & Vision Feed</button>
+                <button class="tab-btn" data-tab="tabFailureWitness">🛡️ Causal Failure-Witness & Redundancy</button>
+            </nav>
+
+            <!-- Tab 1: Dynamic Worker Fabric -->
+            <div class="tab-panel active" id="tabFabric">
+                <div class="fabric-heading-row">
+                    <div>
+                        <h3 style="font-size: 16px; font-weight: 700;">👷 Worker Pod Fabric & Health Status</h3>
+                        <p style="font-size: 13px; color: var(--text-secondary); margin-top: 2px;">
+                            Autonomous peer failover requeues in-flight jobs within milliseconds if any worker process crashes.
+                        </p>
+                    </div>
+                    <button class="btn btn-slate" id="btnRefreshFabric" type="button">↻ Refresh fabric</button>
+                </div>
+
+                <div class="fabric-overview" aria-label="Live compute fabric summary">
+                    <div class="fabric-summary-card">
+                        <span class="fabric-summary-label">Cluster health</span>
+                        <strong id="fabricClusterHealth">CONNECTING</strong>
+                    </div>
+                    <div class="fabric-summary-card">
+                        <span class="fabric-summary-label">Healthy pods</span>
+                        <strong id="fabricHealthyCount">0 / 0</strong>
+                    </div>
+                    <div class="fabric-summary-card">
+                        <span class="fabric-summary-label">Busy / available</span>
+                        <strong id="fabricLoadCount">0 / 0</strong>
+                    </div>
+                    <div class="fabric-summary-card">
+                        <span class="fabric-summary-label">RADS queue</span>
+                        <strong id="fabricQueueDepth">0 tasks</strong>
+                    </div>
+                    <div class="fabric-summary-card">
+                        <span class="fabric-summary-label">Autoscaler</span>
+                        <strong id="fabricScaleState">CONNECTING</strong>
+                    </div>
+                </div>
+
+                <div class="fabric-status-line" id="fabricStatusLine" role="status" aria-live="polite">
+                    Connecting to the worker heartbeat registry…
+                </div>
+
+                <div class="workers-grid" id="workersListContainer" aria-live="polite">
+                    <div class="fabric-empty-state">Loading worker topology…</div>
+                </div>
+            </div>
+
+            <!-- Tab 2: Elastic Cloud Autoscaler -->
+            <div class="tab-panel" id="tabAutoscaler">
+                <h3 style="font-size: 16px; font-weight: 700;">☁️ Event-Driven Edge Elasticity (KEDA-Style)</h3>
+                <p style="font-size: 13px; color: var(--text-secondary); margin-top: 4px; margin-bottom: 16px;">
+                    When queue depth crosses the threshold (&ge; 3 tasks), auxiliary worker pods (worker-3, worker-4, worker-5) are provisioned immediately. Once drained and idle for &gt; 6 seconds, pods scale down to conserve edge energy.
+                </p>
+                <div class="metrics-grid" style="margin-bottom: 20px;">
+                    <div class="metric-card">
+                        <span class="metric-label">Policy</span>
+                        <div class="metric-val" style="font-size: 18px;" id="asPolicyVal">Reactive Queue Depth Gradient</div>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Current Scale State</span>
+                        <div class="metric-val" style="font-size: 18px;" id="asStateVal">STABLE</div>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Active Cloud Pods</span>
+                        <div class="metric-val" style="font-size: 18px;" id="asPodsVal">2 / 5</div>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label" id="asTriggerLabel">Queue threshold</span>
+                        <div class="metric-val" style="font-size: 18px;" id="asTriggerVal">&ge; 3 queued tasks</div>
+                    </div>
+                </div>
+
+                <!-- Predictive Compute Provisioning & Missions Card -->
+                <div style="margin-bottom: 20px; padding: 16px; background: rgba(8, 145, 178, 0.05); border: 1px solid rgba(8, 145, 178, 0.25); border-radius: 10px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <span style="font-size: 22px;">📅</span>
+                            <div>
+                                <h4 style="font-size: 14px; font-weight: 700; color: #0891b2; margin: 0;">Predictive Compute Provisioning & Upcoming Missions</h4>
+                                <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">
+                                    Evaluates announced robot missions and proactively provisions worker pods 30s before the surge hits, eliminating cold-start latency.
+                                </div>
+                            </div>
+                        </div>
+                        <button class="btn btn-cyan" id="btnAnnounceMissionTab" style="font-size: 12px; padding: 6px 12px;">
+                            ⚡ <span>Announce AGV Mission (15s Pre-Warm Demo)</span>
+                        </button>
+                    </div>
+                    <div id="scheduledMissionsContainer">
+                        <div style="font-size: 12px; color: var(--text-muted); font-style: italic;">No active missions announced. Click "Announce AGV Mission" to test proactive worker pre-warming.</div>
+                    </div>
+                </div>
+
+                <h4 style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">📜 Real-Time Provisioning Event Log</h4>
+                <div class="terminal-log" id="autoscalerLogContainer">
+                    <!-- Logs injected dynamically -->
+                </div>
+            </div>
+
+            <!-- Tab 3: Multi-Tenant Fleets & SLA -->
+            <div class="tab-panel" id="tabTenants">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+                    <div>
+                        <h3 style="font-size: 16px; font-weight: 700;">🏢 Multi-Tenant Fleet Governance & SLA Compliance</h3>
+                        <p style="font-size: 13px; color: var(--text-secondary); margin-top: 4px; max-width: 820px;">
+                            Industrial Private Cloud partitions compute across robotic departments, enforcing per-fleet rate limits, cryptographic tokens, and SLA latency targets to prevent noisy-neighbor starvation.
+                        </p>
+                    </div>
+                    <div class="compliance-badges-group">
+                        <span class="compliance-chip"><span class="chip-dot emerald"></span> 3 Fleets Partitioned</span>
+                        <span class="compliance-chip">🔑 Zero-Trust Auth</span>
+                        <span class="compliance-chip">⚡ Token Bucket Limiter</span>
+                    </div>
+                </div>
+
+                <!-- Dynamically populated tenant cards -->
+                <div class="tenants-grid" id="tenantsListContainer"></div>
+
+                <!-- Ingress Access Policy & Quota Matrix -->
+                <div style="margin-top: 24px;">
+                    <h4 style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">📋 Ingress Access Control & Rate-Limiting Policy Matrix</h4>
+                    <div class="data-table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Tenant ID</th>
+                                    <th>Fleet Scope</th>
+                                    <th>Tier</th>
+                                    <th>Auth Header Requirement</th>
+                                    <th>Target SLA</th>
+                                    <th>Rate Limit</th>
+                                    <th>Burst Capacity</th>
+                                    <th>Throttling Policy</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><code>FLEET-AGV-LOGISTICS</code></td>
+                                    <td><b>Warehouse AGV Transport</b></td>
+                                    <td><span class="badge-tier critical">MISSION_CRITICAL</span></td>
+                                    <td><span class="code-pill">X-Fleet-Tenant + agv-token</span></td>
+                                    <td><b>&le; 100 ms</b></td>
+                                    <td>100 req/s</td>
+                                    <td>200 reqs</td>
+                                    <td><span style="color: var(--color-emerald); font-weight: 600;">Priority ZSET Leapfrog</span></td>
+                                </tr>
+                                <tr>
+                                    <td><code>FLEET-DRONE-PATROL</code></td>
+                                    <td><b>Airborne Facility Drone</b></td>
+                                    <td><span class="badge-tier operational">OPERATIONAL</span></td>
+                                    <td><span class="code-pill">X-Fleet-Tenant + drone-token</span></td>
+                                    <td><b>&le; 250 ms</b></td>
+                                    <td>25 req/s</td>
+                                    <td>50 reqs</td>
+                                    <td><span style="color: var(--color-blue); font-weight: 600;">Adaptive Queueing</span></td>
+                                </tr>
+                                <tr>
+                                    <td><code>FLEET-SWEEPER-INVENTORY</code></td>
+                                    <td><b>Cleaning & Inventory</b></td>
+                                    <td><span class="badge-tier best-effort">BEST_EFFORT</span></td>
+                                    <td><span class="code-pill">X-Fleet-Tenant + sweeper-token</span></td>
+                                    <td><b>&le; 800 ms</b></td>
+                                    <td>10 req/s</td>
+                                    <td>20 reqs</td>
+                                    <td><span style="color: var(--text-muted); font-weight: 600;">HTTP 429 Preemptible</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Interactive Ingress Security Tester -->
+                <div class="interactive-test-box" style="margin-top: 24px;">
+                    <h4 style="font-size: 14px; font-weight: 700; margin-bottom: 6px;">🧪 Zero-Trust Ingress Security Simulator</h4>
+                    <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 12px;">
+                        Simulate valid tenant requests vs spoofed rogue tokens to verify the gateway's cryptographic authorization headers.
+                    </p>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                        <button class="btn btn-primary" id="btnTestAgvAuth" style="font-size: 12px; padding: 7px 14px;">
+                            ✅ Test AGV Authorized Ingress
+                        </button>
+                        <button class="btn btn-warning" id="btnTestDroneAuth" style="font-size: 12px; padding: 7px 14px;">
+                            🚁 Test Drone Ingress
+                        </button>
+                        <button class="btn btn-danger" id="btnTestRogueAuth" style="font-size: 12px; padding: 7px 14px;">
+                            🚫 Test Spoofed Rogue Token (401/403 Test)
+                        </button>
+                        <span id="txtIngressTestResult" class="code-pill" style="font-size: 12px; padding: 6px 12px; display: none;"></span>
+                    </div>
+                    <div id="ingressSecurityAlert" class="security-result-alert" role="alert" aria-live="assertive" hidden>
+                        <span class="security-result-icon">🛡️</span>
+                        <div>
+                            <strong id="ingressSecurityAlertTitle">Request blocked</strong>
+                            <p id="ingressSecurityAlertMessage"></p>
+                        </div>
+                        <button type="button" id="btnDismissIngressAlert" aria-label="Dismiss security notification">×</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 4: S3 Incident Archiver -->
+            <div class="tab-panel" id="tabIncidents">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+                    <div>
+                        <h3 style="font-size: 16px; font-weight: 700;">🛡️ Local Incident Archive</h3>
+                        <p style="font-size: 13px; color: var(--text-secondary); margin-top: 4px; max-width: 820px;">
+                            Safety-critical incidents (e.g. human in AGV path or worker node failure) trigger automatic cryptographic sealing of telemetry and sensor frames into S3-compatible storage (<code>s3://robonexus-incidents/</code>).
+                        </p>
+                    </div>
+                    <div class="compliance-badges-group">
+                        <span class="compliance-chip"><span class="chip-dot red"></span> WORM Sealed</span>
+                        <span class="compliance-chip">🗄️ s3://robonexus-incidents/</span>
+                        <span class="compliance-chip">Prototype incident records • not certified</span>
+                        <span class="compliance-chip">🔒 SHA-256 HMAC</span>
+                    </div>
+                </div>
+
+                <!-- Incident Records Table -->
+                <div class="data-table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Incident ID</th>
+                                <th>Timestamp (UTC)</th>
+                                <th>Robot</th>
+                                <th>Event Type</th>
+                                <th>Severity</th>
+                                <th>S3 URI</th>
+                                <th>Compliance Standard</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="incidentsTableBody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Interactive Black-Box Flight Recorder Inspector Panel -->
+                <div class="incident-inspector-panel" id="incidentInspectorPanel" style="margin-top: 20px; display: none;">
+                    <div class="inspector-header">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span style="font-size: 16px;">🔍</span>
+                            <h4 style="font-size: 14px; font-weight: 700;" id="inspTitle">Incident Black-Box Snapshot</h4>
+                            <span class="badge-tier critical" id="inspSeverity">CRITICAL</span>
+                        </div>
+                        <button class="btn-icon" id="btnCloseInspector" title="Close Inspector" style="padding: 4px 8px; font-size: 12px;">✕</button>
+                    </div>
+                    <div class="inspector-body">
+                        <div class="inspector-telemetry-col">
+                            <h5 style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Flight Telemetry at Brake Event</h5>
+                            <div class="inspector-metrics-grid">
+                                <div class="metric-card" style="padding: 10px;">
+                                    <span class="metric-label">Robot ID</span>
+                                    <div class="metric-val" style="font-size: 14px;" id="inspRobot">-</div>
+                                </div>
+                                <div class="metric-card" style="padding: 10px;">
+                                    <span class="metric-label">Assigned Worker</span>
+                                    <div class="metric-val" style="font-size: 14px;" id="inspWorker">-</div>
+                                </div>
+                                <div class="metric-card" style="padding: 10px;">
+                                    <span class="metric-label">Inference Latency</span>
+                                    <div class="metric-val" style="font-size: 14px;" id="inspLatency">-</div>
+                                </div>
+                                <div class="metric-card" style="padding: 10px;">
+                                    <span class="metric-label">Deadline Met</span>
+                                    <div class="metric-val" style="font-size: 14px; color: var(--color-emerald);" id="inspDeadline">-</div>
+                                </div>
+                            </div>
+                            <div style="margin-top: 10px;">
+                                <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 4px;">S3 Object Path:</div>
+                                <code id="inspS3Uri" class="code-pill" style="display: block; word-break: break-all;">-</code>
+                            </div>
+                        </div>
+                        <div class="inspector-json-col">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                <h5 style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Tamper-Proof S3 JSON Audit Record</h5>
+                                <button class="btn btn-secondary" id="btnCopyIncidentJson" style="font-size: 11px; padding: 4px 8px;">📋 Copy JSON</button>
+                            </div>
+                            <pre class="terminal-log" id="inspJsonView" style="max-height: 180px; font-size: 11px; margin: 0;"></pre>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Lakehouse Parquet Analytics Panel (Feature 13) -->
+                <div style="margin-top: 24px; padding: 20px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+                        <div>
+                            <h4 style="font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                                📊 <span>Data Lakehouse Parquet Exporter</span>
+                                <span class="badge-tier" style="background: rgba(16, 185, 129, 0.15); color: var(--color-emerald); font-size: 11px;">PyArrow SNAPPY</span>
+                            </h4>
+                            <p style="font-size: 13px; color: var(--text-secondary); margin-top: 2px;">
+                                Exports fleet telemetry, scheduling logs, and sealed incidents into columnar Apache Parquet files in <code>data_lakehouse/</code> for PySpark/Trino analytics.
+                            </p>
+                        </div>
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <button class="btn btn-emerald" id="btnTriggerLakehouseExport" style="font-size: 12px; padding: 7px 16px;">
+                                ⚡ <span>Export Parquet Batch Now</span>
+                            </button>
+                            <a class="btn btn-cyan" id="btnDownloadParquetFile" style="font-size: 12px; padding: 7px 16px; text-decoration: none; display: none;" download>
+                                📥 <span>Download .parquet</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 14px;">
+                        <div class="metric-card" style="padding: 12px;">
+                            <span class="metric-label">Latest Parquet Dataset</span>
+                            <div class="metric-val" id="lblLakehouseLatestFile" style="font-size: 12.5px; word-break: break-all; font-family: monospace;">-</div>
+                        </div>
+                        <div class="metric-card" style="padding: 12px;">
+                            <span class="metric-label">Row Count</span>
+                            <div class="metric-val" id="lblLakehouseRows" style="font-size: 16px;">-</div>
+                        </div>
+                        <div class="metric-card" style="padding: 12px;">
+                            <span class="metric-label">File Size (Compressed)</span>
+                            <div class="metric-val" id="lblLakehouseSize" style="font-size: 16px;">-</div>
+                        </div>
+                        <div class="metric-card" style="padding: 12px;">
+                            <span class="metric-label">Storage Format</span>
+                            <div class="metric-val" style="font-size: 15px; color: var(--color-emerald);">PARQUET (SNAPPY)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 5: Benchmarks & Vision Feed -->
+            <div class="tab-panel" id="tabBenchmarks">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+                    <div>
+                        <h3 style="font-size: 16px; font-weight: 700;">📊 Performance Benchmarks & Real-Time Computer Vision Audit</h3>
+                        <p style="font-size: 13px; color: var(--text-secondary); margin-top: 4px; max-width: 820px;">
+                            Runtime measurements from completed requests. A FIFO comparison requires a controlled replay; inference mode depends on worker configuration.
+                        </p>
+                    </div>
+                    <div class="compliance-badges-group">
+                        <span class="compliance-chip"><span class="chip-dot emerald"></span> YOLOv8 Nano Edge</span>
+                        <span class="compliance-chip">Observed deadline metrics</span>
+                        <span class="compliance-chip">No unmeasured baseline claims</span>
+                    </div>
+                </div>
+
+                <!-- Live AI Perception Feed + Real-Time Execution Log -->
+                <div class="vision-suite-grid">
+                    <!-- Left: Live Perception Canvas -->
+                    <div class="vision-feed-card">
+                        <div class="feed-header">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span class="live-indicator"></span>
+                                <h4 style="font-size: 14px; font-weight: 700;">👁️ Edge AI Perception Stream</h4>
+                            </div>
+                            <span class="code-pill" id="feedModelBadge">Configured worker inference mode</span>
+                        </div>
+                        <div class="perception-canvas-box">
+                            <canvas id="visionFeedCanvas" width="480" height="300"></canvas>
+                            <div class="feed-overlay-hud" id="feedOverlayHud">
+                                <div class="hud-item">Robot: <b id="feedRobotId">AGV-01</b></div>
+                                <div class="hud-item">Latency: <b id="feedLatency">64.1 ms</b></div>
+                                <div class="hud-item">Deadline: <b id="feedDeadlineStatus" style="color: var(--color-emerald);">MET</b></div>
+                            </div>
+                        </div>
+                        <div class="feed-footer">
+                            <div style="font-size: 11px; color: var(--text-secondary);">
+                                Detections: <b id="feedDetectionsCount">0 detected</b> | Active Worker: <b id="feedWorkerId">-</b>
+                            </div>
+                            <button class="btn btn-secondary" id="btnRefreshFeed" style="font-size: 11px; padding: 4px 8px;">🔄 Snapshot</button>
+                        </div>
+                        <div class="feed-footer" style="padding-top: 0; gap: 8px; flex-wrap: wrap;">
+                            <input id="visionImageUpload" type="file" accept="image/jpeg,image/png" hidden>
+                            <input id="visionCameraCapture" type="file" accept="image/jpeg,image/png" capture="environment" hidden>
+                            <button class="btn btn-primary" id="btnUploadVision" style="font-size: 11px; padding: 5px 9px;">Upload photo for YOLO</button>
+                            <button class="btn btn-secondary" id="btnOpenVisionCamera" style="font-size: 11px; padding: 5px 9px;">Take camera photo</button>
+                            <span id="visionActionStatus" style="font-size: 11px; font-weight: 700; color: var(--text-secondary);">Camera is off</span>
+                        </div>
+                    </div>
+
+                    <!-- Right: Real-Time Execution Log Stream -->
+                    <div class="execution-stream-card">
+                        <div class="feed-header">
+                            <h4 style="font-size: 14px; font-weight: 700;">📋 Real-Time Task Execution Stream</h4>
+                            <span style="font-size: 11px; color: var(--text-muted);">Last 15 Tasks in Redis</span>
+                        </div>
+                        <div class="data-table-container" style="max-height: 310px; overflow-y: auto; margin-top: 0;">
+                            <table class="data-table" style="font-size: 11px;">
+                                <thead>
+                                    <tr>
+                                        <th>Time</th>
+                                        <th>Robot</th>
+                                        <th>Criticality</th>
+                                        <th>Worker</th>
+                                        <th>Latency</th>
+                                        <th>Deadline</th>
+                                        <th>RADS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="taskExecutionStreamBody">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Empirical Performance Benchmark Cards -->
+                <div style="margin-top: 26px;">
+                    <h4 style="font-size: 15px; font-weight: 700; margin-bottom: 14px;">📈 Observed Runtime Metrics</h4>
+                    <div class="benchmarks-grid" id="benchmarkMetricsGrid">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Scientific Comparison Matrix Table -->
+                <div style="margin-top: 24px;">
+                    <h4 style="font-size: 15px; font-weight: 700; margin-bottom: 10px;">🔬 Architectural Comparison Matrix & Formal Proof</h4>
+                    <div class="data-table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Evaluation Dimension</th>
+                                    <th>FIFO baseline (not measured)</th>
+                                    <th>RoboNexus RADS (Ours)</th>
+                                    <th>Speedup / Delta</th>
+                                    <th>Algorithmic Mechanism</th>
+                                    <th>Industrial Significance</th>
+                                </tr>
+                            </thead>
+                            <tbody id="benchmarkMatrixBody">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 6: Causal Failure-Witness & Redundancy -->
+            <div class="tab-panel" id="tabFailureWitness">
+                <div class="fabric-heading-row">
+                    <div>
+                        <h3 style="font-size: 16px; font-weight: 700;">🛡️ Causal Failure-Witness &amp; TC-CMFE Redundant Agent Selection</h3>
+                        <p style="font-size: 13px; color: var(--text-secondary); margin-top: 2px;">
+                            Mission-conditioned causal failure witnesses detect shared latent software bugs. TC-CMFE ensures 0% joint failures by avoiding common-mode vulnerability pairs.
+                        </p>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button class="btn btn-primary" id="btnRunFWEvaluation" type="button">⚡ Run 30-Run Benchmark</button>
+                        <button class="btn btn-slate" id="btnRefreshFW" type="button">↻ Refresh Data</button>
+                    </div>
+                </div>
+
+                <!-- 2D Obstacle-Negotiation & Fault-Injection Arena -->
+                <div class="fw-sim-arena-card">
+                    <div class="fw-sim-header">
+                        <div class="fw-sim-title">
+                            <span class="pulse-dot-emerald"></span>
+                            <h4 style="font-size: 14px; font-weight: 700;">Deterministic Multi-Robot Corridor &amp; Fault-Injection Arena</h4>
+                        </div>
+                        <div class="fw-sim-controls">
+                            <label for="fwTriggerSelect" style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Fault Trigger:</label>
+                            <select id="fwTriggerSelect" class="select-input" style="font-size: 12px; padding: 4px 8px;">
+                                <option value="TAU_THRESHOLD_EQUAL">🚨 TAU_THRESHOLD_EQUAL (Boundary: dist == safe_dist)</option>
+                                <option value="TAU_STALE_DISTANCE">⏱️ TAU_STALE_DISTANCE (Sensor Freeze: age &gt; 100ms)</option>
+                                <option value="TAU_INVALID_DISTANCE">⚠️ TAU_INVALID_DISTANCE (Sensor Dropout: None)</option>
+                                <option value="NONE">✅ BASELINE (Normal: 0.8m distance)</option>
+                            </select>
+                            <button class="btn btn-ruby" id="btnSimulateRun" type="button" style="font-size: 12px; padding: 6px 14px;">▶ Simulate Corridor Run</button>
+                        </div>
+                    </div>
+
+                    <!-- Canvas -->
+                    <div class="fw-track-container">
+                        <canvas id="fwSimulationCanvas" width="960" height="240"></canvas>
+                    </div>
+
+                    <div class="fw-sim-footer">
+                        <div class="fw-sim-legend">
+                            <span class="legend-item"><span class="box-tag red"></span> <b>R1:</b> Direct Threshold A (Vulnerable)</span>
+                            <span class="legend-item"><span class="box-tag blue"></span> <b>R2:</b> Moving Average B (Vulnerable)</span>
+                            <span class="legend-item"><span class="box-tag green"></span> <b>R3:</b> FailSafe Guard C (Safe)</span>
+                            <span class="legend-item"><span class="box-tag amber"></span> Obstacle (0.5m Safe Zone)</span>
+                        </div>
+                        <div id="fwSimOutcomeSummary" class="fw-sim-outcome">Ready. Click "Simulate Corridor Run" to test boundary collision failure.</div>
+                    </div>
+                </div>
+
+                <!-- TC-CMFE Mathematical Formulation & Real-Time Calculation Engine -->
+                <div class="fw-formula-panel">
+                    <div class="fw-formula-header">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span style="font-size: 18px;">🧮</span>
+                            <h4 style="font-size: 14px; font-weight: 700; margin: 0;">TC-CMFE Mathematical Formulation & Real-Time Calculation Engine</h4>
+                        </div>
+                        <span class="badge" style="background: rgba(37,99,235,0.15); color: #2563eb; font-weight: 700; font-size: 11px; padding: 4px 8px; border-radius: 4px;">Research metric formula</span>
+                    </div>
+                    
+                    <!-- General Formula Card -->
+                    <div class="fw-math-equation-box">
+                        <div class="fw-math-eq-main">
+                            <span class="math-sym">E<sub>ij</sub></span>
+                            <span class="math-op">=</span>
+                            <span class="math-term term-witness"><span class="math-weight">0.60</span> &times; <span class="math-var">J(&Wscr;<sub>i</sub>, &Wscr;<sub>j</sub>)</span></span>
+                            <span class="math-op">+</span>
+                            <span class="math-term term-dependency"><span class="math-weight">0.25</span> &times; <span class="math-var">J(&Dscr;<sub>i</sub>, &Dscr;<sub>j</sub>)</span></span>
+                            <span class="math-op">+</span>
+                            <span class="math-term term-stage"><span class="math-weight">0.15</span> &times; <span class="math-var">J(&Sscr;<sub>i</sub>, &Sscr;<sub>j</sub>)</span></span>
+                        </div>
+                        <div class="fw-math-eq-legend">
+                            <span class="legend-pill witness"><span class="dot"></span> <b>w<sub>w</sub> = 0.60</b> Causal Witness Overlap</span>
+                            <span class="legend-pill dependency"><span class="dot"></span> <b>w<sub>d</sub> = 0.25</b> Dependency Overlap</span>
+                            <span class="legend-pill stage"><span class="dot"></span> <b>w<sub>s</sub> = 0.15</b> Execution Stage Overlap</span>
+                            <span class="legend-pill jaccard"><span class="dot"></span> <b>J(A, B) = |A &cap; B| / |A &cup; B|</b> (Jaccard Index)</span>
+                        </div>
+                    </div>
+
+                    <!-- Live Real-Time Dynamic Value Calculator Box -->
+                    <div class="fw-realtime-calc-box">
+                        <div class="calc-box-title">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span class="pulse-dot-cyan"></span>
+                                <b>LIVE CALCULATION FOR PAIR:</b> 
+                                <span id="activePairDisplay" style="color: #2563eb; font-family: monospace; font-weight: 700; font-size: 13px;">Robot R1 ↔ Robot R2</span>
+                            </div>
+                            <div class="pair-chips" id="fwPairChips">
+                                <button class="chip active" id="chip_R1_R2" type="button" onclick="selectEvaluationPair('R1', 'R2')">R1 ↔ R2</button>
+                                <button class="chip" id="chip_R1_R3" type="button" onclick="selectEvaluationPair('R1', 'R3')">R1 ↔ R3</button>
+                                <button class="chip" id="chip_R2_R3" type="button" onclick="selectEvaluationPair('R2', 'R3')">R2 ↔ R3</button>
+                            </div>
+                        </div>
+
+                        <div class="calc-live-grid">
+                            <!-- Witness Term -->
+                            <div class="calc-term-card">
+                                <div class="calc-term-label">1. Causal Witness (60%)</div>
+                                <div class="calc-term-math">
+                                    <code>0.60 &times; <span id="valWitnessOverlap">0.667</span></code>
+                                </div>
+                                <div class="calc-term-val" id="subtotalWitness" style="color: #b91c1c;">+0.400</div>
+                                <div class="calc-term-sub" id="subWitnessDesc">Shared boundary equality triggers</div>
+                            </div>
+
+                            <!-- Dependency Term -->
+                            <div class="calc-term-card">
+                                <div class="calc-term-label">2. Dependency (25%)</div>
+                                <div class="calc-term-math">
+                                    <code>0.25 &times; <span id="valDependencyOverlap">0.400</span></code>
+                                </div>
+                                <div class="calc-term-val" id="subtotalDependency" style="color: #b45309;">+0.100</div>
+                                <div class="calc-term-sub" id="subDependencyDesc">Shared front_distance_adapter_v1</div>
+                            </div>
+
+                            <!-- Stage Term -->
+                            <div class="calc-term-card">
+                                <div class="calc-term-label">3. Stage Term (15%)</div>
+                                <div class="calc-term-math">
+                                    <code>0.15 &times; <span id="valStageOverlap">1.000</span></code>
+                                </div>
+                                <div class="calc-term-val" id="subtotalStage" style="color: #047857;">+0.150</div>
+                                <div class="calc-term-sub" id="subStageDesc">Shared SENSE / PLAN / ACT stages</div>
+                            </div>
+
+                            <!-- Total Exposure Score -->
+                            <div class="calc-term-card total" id="calcTotalCard">
+                                <div class="calc-term-label">Total Exposure Score E<sub>ij</sub></div>
+                                <div class="calc-total-score" id="valTotalExposure" style="color: #ef4444;">0.650</div>
+                                <div class="calc-total-badge" id="badgeRiskLevel" style="background: rgba(239,68,68,0.15); color: #ef4444;">⛔ CRITICAL_SHARED_FAULT</div>
+                                <div class="calc-total-action" id="valActionRec" style="color: #ef4444;">DO NOT PAIR (Shared Bug Hazard)</div>
+                            </div>
+                        </div>
+
+                        <!-- Arithmetic Equation Display Line -->
+                        <div class="calc-equation-line" id="calcEquationLine">
+                            <code>E(R1, R2) = (0.60 &times; 0.667) + (0.25 &times; 0.400) + (0.15 &times; 1.000) = 0.400 + 0.100 + 0.150 = <b style="color:#ef4444;">0.650</b></code>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2-Column Metrics Grid -->
+                <div class="fw-grid-row">
+                    <!-- Left: TC-CMFE Heatmap -->
+                    <div class="fw-card">
+                        <h4 style="font-size: 14px; font-weight: 700; margin-bottom: 4px;">📊 TC-CMFE Common-Mode Exposure Heatmap</h4>
+                        <p class="panel-help" style="margin-bottom: 10px;">Click any row to evaluate values in the Real-Time Calculation Engine above.</p>
+                        <div class="data-table-container">
+                            <table class="data-table" style="font-size: 12px;">
+                                <thead>
+                                    <tr>
+                                        <th>Robot Pair</th>
+                                        <th>Exposure Score</th>
+                                        <th>Witness Overlap</th>
+                                        <th>Risk Classification</th>
+                                        <th>Redundancy Recommendation</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="fwMatrixTableBody">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Right: Strategy Comparison & Live Redundancy Selector -->
+                    <div class="fw-card">
+                    <h4 style="font-size: 14px; font-weight: 700; margin-bottom: 4px;">🎯 Simulated Redundant-Agent Selection</h4>
+                        <p class="panel-help" style="margin-bottom: 10px;">Scenario-specific simulator outcomes; these are not field failure rates or safety guarantees.</p>
+                        
+                        <div class="fw-benchmark-cards">
+                            <div class="fw-strategy-card success">
+                                <div class="strat-title">TC-CMFE selector (simulated)</div>
+                                <div class="strat-metric" id="tcCmfeFailRate">Run evaluation</div>
+                                <div class="strat-sub">Failure rate in configured simulation runs</div>
+                                <div class="strat-pair" id="tcCmfePair">Pairs: R1 + R3 (Diverse)</div>
+                            </div>
+                            <div class="fw-strategy-card danger">
+                                <div class="strat-title">Closest Agent Selector (Naive)</div>
+                                <div class="strat-metric" id="closestFailRate">Run evaluation</div>
+                                <div class="strat-sub">Failure rate in configured simulation runs</div>
+                                <div class="strat-pair" id="closestPair">Pairs: R1 + R2 (Shared Bug)</div>
+                            </div>
+                            <div class="fw-strategy-card warning">
+                                <div class="strat-title">Random Agent Selector (Baseline)</div>
+                                <div class="strat-metric" id="randomFailRate">Run evaluation</div>
+                                <div class="strat-sub">Failure rate in configured simulation runs</div>
+                                <div class="strat-pair" id="randomPair">Pairs: 50% R2 / 50% R3</div>
+                            </div>
+                        </div>
+
+                        <div class="fw-redundancy-picker" style="margin-top: 14px;">
+                            <label for="fwPrimaryRobotSelect" style="font-size: 12px; font-weight: 600; color: var(--text-secondary); display: block; margin-bottom: 6px;">Query Redundant Allocation for Primary AGV:</label>
+                            <div style="display: flex; gap: 8px;">
+                                <select id="fwPrimaryRobotSelect" class="select-input" style="flex: 1; font-size: 12px;">
+                                    <option value="R1">Robot 1 (Direct Threshold A)</option>
+                                    <option value="R2">Robot 2 (Moving Average B)</option>
+                                    <option value="R3">Robot 3 (FailSafe Guard C)</option>
+                                </select>
+                                <button class="btn btn-sapphire" id="btnSelectRedundantPair" type="button" style="font-size: 12px; padding: 6px 12px;">Find Safe Redundant Partner</button>
+                            </div>
+                            <div id="fwRedundantResult" class="fw-selection-result" style="display: none; margin-top: 10px;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom: Causal Failure Witnesses Table -->
+                <div class="fw-card" style="margin-top: 16px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <h4 style="font-size: 14px; font-weight: 700;">🗄️ Relational Causal Failure Witnesses (SQLite Evidence Store)</h4>
+                        <span class="badge" id="fwWitnessCountBadge" style="background: rgba(37,99,235,0.15); color: var(--color-blue); font-size: 11px; padding: 4px 8px; border-radius: 4px;">Loading...</span>
+                    </div>
+                    <div class="data-table-container" style="max-height: 220px; overflow-y: auto;">
+                        <table class="data-table" style="font-size: 11.5px;">
+                            <thead>
+                                <tr>
+                                    <th>Witness ID</th>
+                                    <th>Robot ID</th>
+                                    <th>Controller Variant</th>
+                                    <th>Perturbation Trigger</th>
+                                    <th>Unsafe Outcome Class</th>
+                                    <th>Validation Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="fwWitnessTableBody">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        </main>
+    </div>
+
+    <!-- Interactive Private Cloud Architecture Modal -->
+    <div class="arch-modal-overlay" id="archTopologyModal" style="display: none;" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="archModalTitle">
+        <div class="arch-modal-dialog">
+            <!-- Modal Header -->
+            <div class="arch-modal-header">
+                <div class="arch-header-left">
+                    <div class="arch-header-icon">🏛️</div>
+                    <div>
+                        <h2 class="arch-modal-title" id="archModalTitle">RoboNexus Private Cloud System Architecture</h2>
+                        <div class="arch-modal-subtitles">
+                            <span class="arch-chip">PRIVATE AI PLATFORM PROTOTYPE</span>
+                            <span class="arch-chip">MEASURED RUNTIME TELEMETRY</span>
+                            <span class="arch-chip">NOT SAFETY CERTIFIED</span>
+                            <span class="arch-chip live-telemetry-chip"><span class="pulse-dot-emerald"></span> LIVE TELEMETRY</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="arch-header-center">
+                    <div class="arch-tier-filters" role="tablist">
+                        <button class="arch-filter-btn active" data-filter="all">All Tiers (14 Nodes)</button>
+                        <button class="arch-filter-btn" data-filter="tier-1">Tier 1: Ingress</button>
+                        <button class="arch-filter-btn" data-filter="tier-2">Tier 2: RADS Core</button>
+                        <button class="arch-filter-btn" data-filter="tier-3">Tier 3: Worker Fleet</button>
+                        <button class="arch-filter-btn" data-filter="tier-4">Tier 4: Safety</button>
+                        <button class="arch-filter-btn" data-filter="tier-5">Tier 5: Lakehouse</button>
+                    </div>
+                </div>
+
+                <div class="arch-header-right">
+                    <button class="arch-close-btn" id="btnCloseArchModal" aria-label="Close Architecture Map">✕</button>
+                </div>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="arch-modal-body">
+                <!-- Left: 2D System Topology Graph -->
+                <div class="arch-topology-canvas-pane">
+                    <div class="arch-canvas-guide">
+                        <span>💡 <b>Interactive 2D Architecture Map:</b> Click any node below to inspect live cluster telemetry, system architectures, and algorithmic formulas.</span>
+                        <div class="arch-canvas-legend">
+                            <span class="legend-item"><span class="legend-dot green"></span> Healthy / Active</span>
+                            <span class="legend-item"><span class="legend-dot cyan"></span> Ingress / Control</span>
+                            <span class="legend-item"><span class="legend-dot purple"></span> AI Inference</span>
+                            <span class="legend-item"><span class="legend-dot amber"></span> Lakehouse / Batch</span>
+                        </div>
+                    </div>
+
+                    <div class="arch-tiers-scroll">
+                        <!-- TIER 1: Edge Ingress & Gateway Layer -->
+                        <div class="arch-tier-section" data-tier="tier-1">
+                            <div class="arch-tier-header">
+                                <span class="tier-badge">TIER 1</span>
+                                <h4 class="tier-title">Edge Ingress & Mission Control Layer</h4>
+                                <span class="tier-tagline">REST API gateway and tenant security controls</span>
+                            </div>
+                            <div class="arch-tier-nodes">
+                                <div class="arch-node-card active-pulse" id="node-edge-gateway" data-node="edge-gateway" tabindex="0">
+                                    <div class="node-status-bar"><span class="node-live-dot green"></span> ONLINE</div>
+                                    <div class="node-body">
+                                        <div class="node-icon">🌐</div>
+                                        <div class="node-text">
+                                            <div class="node-name">Edge API Gateway</div>
+                                            <div class="node-spec">FastAPI REST :8000 (gRPC not implemented)</div>
+                                        </div>
+                                    </div>
+                                    <div class="node-stat-pill" id="nodeStat-edge-gateway">RTT: <span class="val">~2.4ms</span></div>
+                                </div>
+
+                                <div class="arch-node-card" id="node-tenant-auth" data-node="tenant-auth" tabindex="0">
+                                    <div class="node-status-bar"><span class="node-live-dot green"></span> ENFORCING</div>
+                                    <div class="node-body">
+                                        <div class="node-icon">🛡️</div>
+                                        <div class="node-text">
+                                            <div class="node-name">Tenant Quota Guard</div>
+                                            <div class="node-spec">Multi-Tenancy & Rate Limiter</div>
+                                        </div>
+                                    </div>
+                                    <div class="node-stat-pill" id="nodeStat-tenant-auth">Tenants: <span class="val">4 Active</span></div>
+                                </div>
+
+                                <div class="arch-node-card" id="node-stream-ingest" data-node="stream-ingest" tabindex="0">
+                                    <div class="node-status-bar"><span class="node-live-dot green"></span> BUFFERING</div>
+                                    <div class="node-body">
+                                        <div class="node-icon">📹</div>
+                                        <div class="node-text">
+                                            <div class="node-name">Perception Stream Buffer</div>
+                                            <div class="node-spec">MJPEG / Base64 Vision Ingest</div>
+                                        </div>
+                                    </div>
+                                    <div class="node-stat-pill" id="nodeStat-stream-ingest">Loss: <span class="val">0.00%</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Data Flow Connector 1 -> 2 -->
+                        <div class="arch-flow-connector">
+                            <div class="connector-line"></div>
+                            <span class="flow-pill">REST ingress and Redis queue dispatch ⬇</span>
+                        </div>
+
+                        <!-- TIER 2: Algorithmic Orchestration Core -->
+                        <div class="arch-tier-section" data-tier="tier-2">
+                            <div class="arch-tier-header">
+                                <span class="tier-badge">TIER 2</span>
+                                <h4 class="tier-title">Algorithmic Orchestration Core (RADS Engine)</h4>
+                                <span class="tier-tagline">Preemptive scheduling mathematics & in-memory state fabric</span>
+                            </div>
+                            <div class="arch-tier-nodes">
+                                <div class="arch-node-card highlight-glow" id="node-rads-engine" data-node="rads-engine" tabindex="0">
+                                    <div class="node-status-bar"><span class="node-live-dot green"></span> SCHEDULING</div>
+                                    <div class="node-body">
+                                        <div class="node-icon">🧠</div>
+                                        <div class="node-text">
+                                            <div class="node-name">RADS Scheduler Engine</div>
+                                            <div class="node-spec">Dynamic Slack & Deadline Scoring</div>
+                                        </div>
+                                    </div>
+                                    <div class="node-stat-pill" id="nodeStat-rads-engine">Algorithm: <span class="val">Preemptive</span></div>
+                                </div>
+
+                                <div class="arch-node-card" id="node-redis-cluster" data-node="redis-cluster" tabindex="0">
+                                    <div class="node-status-bar"><span class="node-live-dot green"></span> CONNECTED</div>
+                                    <div class="node-body">
+                                        <div class="node-icon">⚡</div>
+                                        <div class="node-text">
+                                            <div class="node-name">Redis 7 State Fabric</div>
+                                            <div class="node-spec">ZSET Priority Queues & Locks</div>
+                                        </div>
+                                    </div>
+                                    <div class="node-stat-pill" id="nodeStat-redis-cluster">Queue: <span class="val" id="nodeStatQueueDepth">0 tasks</span></div>
+                                </div>
+
+                                <div class="arch-node-card" id="node-incident-archiver" data-node="incident-archiver" tabindex="0">
+                                    <div class="node-status-bar"><span class="node-live-dot green"></span> ARMED</div>
+                                    <div class="node-body">
+                                        <div class="node-icon">🗄️</div>
+                                        <div class="node-text">
+                                            <div class="node-name">Blackbox Archiver</div>
+                                            <div class="node-spec">Forensic Crash & Near-Miss Seal</div>
+                                        </div>
+                                    </div>
+                                    <div class="node-stat-pill" id="nodeStat-incident-archiver">Incidents: <span class="val" id="nodeStatIncidentCount">Active</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Data Flow Connector 2 -> 3 -->
+                        <div class="arch-flow-connector">
+                            <div class="connector-line"></div>
+                            <span class="flow-pill">Priority-dispatched worker assignment via Redis queue ⬇</span>
+                        </div>
+
+                        <!-- TIER 3: Distributed Inference Worker Fleet -->
+                        <div class="arch-tier-section" data-tier="tier-3">
+                            <div class="arch-tier-header">
+                                <span class="tier-badge">TIER 3</span>
+                                <h4 class="tier-title">Distributed Inference Worker Fleet</h4>
+                                <span class="tier-tagline">Heterogeneous YOLOv8 Nano perception pods with reactive autoscaling</span>
+                            </div>
+                            <div class="arch-tier-nodes">
+                                <div class="arch-node-card" id="node-worker-fleet" data-node="worker-fleet" tabindex="0">
+                                    <div class="node-status-bar"><span class="node-live-dot green"></span> PODS ACTIVE</div>
+                                    <div class="node-body">
+                                        <div class="node-icon">🤖</div>
+                                        <div class="node-text">
+                                            <div class="node-name">YOLOv8 Worker Pods</div>
+                                            <div class="node-spec">Edge AI Vision Inference</div>
+                                        </div>
+                                    </div>
+                                    <div class="node-stat-pill" id="nodeStat-worker-fleet">Pods: <span class="val" id="nodeStatWorkerCount">2/5 Online</span></div>
+                                </div>
+
+                                <div class="arch-node-card" id="node-k8s-autoscaler" data-node="k8s-autoscaler" tabindex="0">
+                                    <div class="node-status-bar"><span class="node-live-dot green"></span> AUTOSCALING</div>
+                                    <div class="node-body">
+                                        <div class="node-icon">📈</div>
+                                        <div class="node-text">
+                                            <div class="node-name">Reactive Autoscaler</div>
+                                            <div class="node-spec">P95 Queue-Lag Feedback Loop</div>
+                                        </div>
+                                    </div>
+                                    <div class="node-stat-pill" id="nodeStat-k8s-autoscaler">State: <span class="val" id="nodeStatAutoscalerState">STABLE</span></div>
+                                </div>
+
+                                <div class="arch-node-card" id="node-dlq-handler" data-node="dlq-handler" tabindex="0">
+                                    <div class="node-status-bar"><span class="node-live-dot green"></span> WATCHING</div>
+                                    <div class="node-body">
+                                        <div class="node-icon">🩹</div>
+                                        <div class="node-text">
+                                            <div class="node-name">DLQ & Auto-Healer</div>
+                                            <div class="node-spec">Heartbeat Watchdog & 3-Strike Failover</div>
+                                        </div>
+                                    </div>
+                                    <div class="node-stat-pill" id="nodeStat-dlq-handler">Circuit: <span class="val">Closed (OK)</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Data Flow Connector 3 -> 4 & 5 -->
+                        <div class="arch-flow-connector">
+                            <div class="connector-line"></div>
+                            <span class="flow-pill">⚡ Real-Time Telemetry Stream & Batch Parquet Analytics Pipeline ⬇</span>
+                        </div>
+
+                        <!-- TIER 4 & 5: Safety & Enterprise Lakehouse -->
+                        <div class="arch-tier-row-dual">
+                            <!-- TIER 4 -->
+                            <div class="arch-tier-section" data-tier="tier-4" style="flex: 1;">
+                                <div class="arch-tier-header">
+                                    <span class="tier-badge">TIER 4</span>
+                                    <h4 class="tier-title">Safety & Observability</h4>
+                                    <span class="tier-tagline">Observed deadline and incident metrics; no certification claimed</span>
+                                </div>
+                                <div class="arch-tier-nodes">
+                                    <div class="arch-node-card" id="node-safety-monitor" data-node="safety-monitor" tabindex="0">
+                                        <div class="node-status-bar"><span class="node-live-dot green"></span> OBSERVED METRICS</div>
+                                        <div class="node-body">
+                                            <div class="node-icon">🚨</div>
+                                            <div class="node-text">
+                                                <div class="node-name">Safety Enforcer</div>
+                                                <div class="node-spec">Zero Deadline Miss Guard</div>
+                                            </div>
+                                        </div>
+                                        <div class="node-stat-pill" id="nodeStat-safety-monitor">Misses: <span class="val" id="nodeStatMissedDeadlines">0</span></div>
+                                    </div>
+
+                                    <div class="arch-node-card" id="node-prometheus-metrics" data-node="prometheus-metrics" tabindex="0">
+                                        <div class="node-status-bar"><span class="node-live-dot green"></span> SCRAPING</div>
+                                        <div class="node-body">
+                                            <div class="node-icon">📊</div>
+                                            <div class="node-text">
+                                                <div class="node-name">Metrics Exporter</div>
+                                                <div class="node-spec">Prometheus & OpenTelemetry</div>
+                                            </div>
+                                        </div>
+                                        <div class="node-stat-pill" id="nodeStat-prometheus-metrics">P95: <span class="val" id="nodeStatP95Latency">No samples</span></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- TIER 5 -->
+                            <div class="arch-tier-section" data-tier="tier-5" style="flex: 1;">
+                                <div class="arch-tier-header">
+                                    <span class="tier-badge">TIER 5</span>
+                                    <h4 class="tier-title">Enterprise Data Lakehouse</h4>
+                                    <span class="tier-tagline">PyArrow columnar analytics & audit store</span>
+                                </div>
+                                <div class="arch-tier-nodes">
+                                    <div class="arch-node-card" id="node-lakehouse-exporter" data-node="lakehouse-exporter" tabindex="0">
+                                        <div class="node-status-bar"><span class="node-live-dot green"></span> SNAPPY COMPRESSED</div>
+                                        <div class="node-body">
+                                            <div class="node-icon">📦</div>
+                                            <div class="node-text">
+                                                <div class="node-name">Parquet Exporter</div>
+                                                <div class="node-spec">PyArrow Columnar Batch</div>
+                                            </div>
+                                        </div>
+                                        <div class="node-stat-pill" id="nodeStat-lakehouse-exporter">Rows: <span class="val" id="nodeStatParquetRows">102</span></div>
+                                    </div>
+
+                                    <div class="arch-node-card" id="node-audit-lakehouse" data-node="audit-lakehouse" tabindex="0">
+                                        <div class="node-status-bar"><span class="node-live-dot green"></span> READY</div>
+                                        <div class="node-body">
+                                            <div class="node-icon">🗃️</div>
+                                            <div class="node-text">
+                                                <div class="node-name">Lakehouse Store</div>
+                                                <div class="node-spec">PySpark / Trino / DuckDB</div>
+                                            </div>
+                                        </div>
+                                        <div class="node-stat-pill" id="nodeStat-audit-lakehouse">Format: <span class="val">.parquet</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Right: Detailed Node Inspector Drawer -->
+                <aside class="arch-inspector-drawer" id="archInspectorDrawer" aria-label="Selected Architecture Node Inspector">
+                    <div class="inspector-empty-state" id="inspectorEmptyState">
+                        <div class="empty-icon">🏛️</div>
+                        <h3>RoboNexus Private Cloud Overview</h3>
+                        <p>RoboNexus is a <b>private AI platform prototype</b> for robot fleets. It demonstrates local request scheduling, worker processing, and telemetry. It is not a safety-certified controller, and latency depends on the configured inference mode and hardware.</p>
+                        <div class="overview-pills">
+                            <span class="ov-pill">📊 Runtime latency samples</span>
+                            <span class="ov-pill">🔐 Tenant-aware API prototype</span>
+                            <span class="ov-pill">🤖 Configurable worker inference</span>
+                            <span class="ov-pill">🧪 Simulated failure analysis</span>
+                        </div>
+                        <div class="inspector-tip">
+                            👆 <b>Touch or click any architecture node</b> on the map to inspect its real-time operating metrics and algorithmic formulas.
+                        </div>
+                    </div>
+
+                    <div class="inspector-detail-content" id="inspectorDetailContent" style="display: none;">
+                        <!-- Populated by JS -->
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div id="toastContainer"></div>
+
+    <script src="app.js?v=20260920-v5"></script>
+</body>
+</html>

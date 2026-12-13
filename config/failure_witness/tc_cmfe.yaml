@@ -1,0 +1,8 @@
+{
+  "tc_cmfe": {
+    "witness_weight": 0.60,
+    "dependency_weight": 0.25,
+    "stage_weight": 0.15
+  },
+  "redundancy_k": 2
+}

@@ -1,0 +1,129 @@
+name: robonexus
+
+x-robonexus-image: &robonexus-image
+  image: robonexus-runtime:local
+
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    networks:
+      - robonexus
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  gateway:
+    <<: *robonexus-image
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        INSTALL_YOLO: ${INSTALL_YOLO:-false}
+    command: ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8000"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment: &app_environment
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      SERVER_URL: http://gateway:8000
+      ROBONEXUS_ENV: ${ROBONEXUS_ENV:-development}
+      ROBONEXUS_DEMO_MODE: ${ROBONEXUS_DEMO_MODE:-true}
+      WORKER_HEARTBEAT_TIMEOUT_SECONDS: ${WORKER_HEARTBEAT_TIMEOUT_SECONDS:-3}
+      DASHBOARD_API_TOKEN: ${DASHBOARD_API_TOKEN:-}
+      JWT_SECRET: ${JWT_SECRET:-}
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - incidents_vault:/app/storage/incidents
+      - failure_witness_data:/app/storage/failure_witness
+      - data_lakehouse_data:/app/data_lakehouse
+    networks:
+      - robonexus
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/ready > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+
+  worker-pool:
+    <<: *robonexus-image
+    pull_policy: never
+    command: ["python", "worker.py"]
+    restart: unless-stopped
+    environment:
+      <<: *app_environment
+      EXTERNAL_AUTOSCALER: "false"
+      WORKERS_PER_PROCESS: ${WORKERS_PER_PROCESS:-2}
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - incidents_vault:/app/storage/incidents
+      - failure_witness_data:/app/storage/failure_witness
+    networks:
+      - robonexus
+
+  dashboard:
+    <<: *robonexus-image
+    pull_policy: never
+    command: ["python", "-m", "streamlit", "run", "dashboard.py", "--server.address", "0.0.0.0", "--server.port", "8501", "--server.headless", "true"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8501:8501"
+    environment:
+      <<: *app_environment
+    depends_on:
+      redis:
+        condition: service_healthy
+      gateway:
+        condition: service_healthy
+    volumes:
+      - incidents_vault:/app/storage/incidents
+      - failure_witness_data:/app/storage/failure_witness
+      - data_lakehouse_data:/app/data_lakehouse
+    networks:
+      - robonexus
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8501/_stcore/health > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+
+  fleet-simulator:
+    <<: *robonexus-image
+    pull_policy: never
+    command: ["python", "robot_simulator.py"]
+    profiles: ["demo"]
+    restart: unless-stopped
+    environment:
+      SERVER_URL: http://gateway:8000
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+    depends_on:
+      gateway:
+        condition: service_healthy
+      worker-pool:
+        condition: service_started
+    networks:
+      - robonexus
+
+networks:
+  robonexus:
+    driver: bridge
+
+volumes:
+  redis_data:
+  incidents_vault:
+  failure_witness_data:
+  data_lakehouse_data:

@@ -1,0 +1,10 @@
+strategy,selected,joint_failure,mission_success,exposure
+tc_cmfe,R1+R3,0,1,0.0
+tc_cmfe,R1+R3,0,1,0.0
+tc_cmfe,R1+R3,0,1,0.0
+closest,R1+R2,1,0,0.65
+closest,R1+R2,1,0,0.65
+closest,R1+R2,1,0,0.65
+random,R1+R3,0,1,0.0
+random,R1+R2,1,0,0.65
+random,R1+R2,1,0,0.65
